@@ -30,6 +30,10 @@ var operations = map[string]func([]int, string) int{
 		n := len(numbers)
 		if n%2 != 0 {
 			num = numbers[n/2]
+		} else {
+			mid1 := numbers[n/2-1]
+			mid2 := numbers[n/2]
+			num = (mid1 + mid2) / 2
 		}
 		return num
 	},
@@ -94,7 +98,11 @@ func calculate(numbers []int, operation string) (num int) {
 		return 0
 	}
 
-	return operations[operation](numbers, operation)
+	fn, ok := operations[operation]
+	if !ok {
+    	return 0
+	}
+	return fn(numbers, operation)
 
 	// switch operation {
 	// case "sum":
@@ -111,15 +119,13 @@ func calculate(numbers []int, operation string) (num int) {
 	// 	n := len(numbers)
 	// 	if n%2 != 0 {
 	// 		num = numbers[n/2]
-	// 	} else {
-	// 		mid1 := numbers[n/2-1]
-	// 		mid2 := numbers[n/2]
-	// 		num = (mid1 + mid2) / 2
-	// 	}
+	// } else {
+	// 	mid1 := numbers[n/2-1]
+	// 	mid2 := numbers[n/2]
+	// 	num = (mid1 + mid2) / 2
+	// }
 	// default:
 	// 	fmt.Println("Вы ввели неправильную операцию")
 	// }
 	// return num
 }
-
-
