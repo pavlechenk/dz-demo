@@ -28,10 +28,6 @@ func (s *BinService) SaveBin(bin *bins.Bin) error {
 }
 
 func main() {
-	err := godotenv.Load()
-	if err != nil {
-		panic(err.Error())
-	}
 	useLocal := flag.Bool("local", false, "Использовать локальный JSON вместо облака")
 	flag.Parse()
 
@@ -39,6 +35,10 @@ func main() {
 	if *useLocal {
 		db = storage.NewStorage("data.json")
 	} else {
+		err := godotenv.Load()
+		if err != nil {
+			panic(err.Error())
+		}
 		client := api.NewClient("https://jsonbin.io", *config.NewConfig("KEY"))
 		db = storage.NewStorageCloud(client)
 	}
