@@ -1,14 +1,19 @@
 package api
 
-import "fmt"
+import (
+	"fmt"
+	"json-cloud-cli/config"
+)
 
 type Client struct {
 	BaseURL string
+	Config config.Config
 }
 
-func NewClient(baseURL string) *Client {
+func NewClient(baseURL string, config config.Config) *Client {
 	return &Client{
 		BaseURL: baseURL,
+		Config: config,
 	}
 }
 
