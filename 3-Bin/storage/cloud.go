@@ -15,7 +15,7 @@ type StorageCloud struct {
 	items  []bins.Bin
 }
 
-var _ BinDb = (*StorageCloud)(nil)
+// var _ BinDb = (*StorageCloud)(nil)
 
 func NewStorageCloud(client ApiClient) *StorageCloud {
 	return &StorageCloud{

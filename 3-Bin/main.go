@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"json-cloud-cli/api"
 	"json-cloud-cli/bins"
+	"json-cloud-cli/config"
 	"json-cloud-cli/storage"
+
+	"github.com/joho/godotenv"
 )
 
 type BinService struct {
@@ -25,6 +28,10 @@ func (s *BinService) SaveBin(bin *bins.Bin) error {
 }
 
 func main() {
+	err := godotenv.Load()
+	if err != nil {
+		panic(err.Error())
+	}
 	useLocal := flag.Bool("local", false, "Использовать локальный JSON вместо облака")
 	flag.Parse()
 
@@ -32,7 +39,7 @@ func main() {
 	if *useLocal {
 		db = storage.NewStorage("data.json")
 	} else {
-		client := api.NewClient("https://jsonbin.io")
+		client := api.NewClient("https://jsonbin.io", *config.NewConfig("KEY"))
 		db = storage.NewStorageCloud(client)
 	}
 
