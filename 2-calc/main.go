@@ -9,6 +9,36 @@ import (
 	"strings"
 )
 
+var operations = map[string]func([]int, string) int{
+	"sum": func(numbers []int, operation string) int { 
+		num := 0
+		for _, value := range numbers {
+			num += value
+		}
+		return num
+	 },
+	"avg": func(numbers []int, operation string) int {
+		num := 0
+		for _, value := range numbers {
+			num += value
+		}
+		return num / len(numbers)
+	},
+	"med": func(numbers []int, operation string) int {
+		num := 0
+		slices.Sort(numbers)
+		n := len(numbers)
+		if n%2 != 0 {
+			num = numbers[n/2]
+		} else {
+			mid1 := numbers[n/2-1]
+			mid2 := numbers[n/2]
+			num = (mid1 + mid2) / 2
+		}
+		return num
+	},
+}
+
 func main() {
 	operation := getOperation()
 	numbers := getNumbers()
@@ -68,31 +98,34 @@ func calculate(numbers []int, operation string) (num int) {
 		return 0
 	}
 
-	switch operation {
-	case "sum":
-		for _, value := range numbers {
-			num += value
-		}
-	case "avg":
-		for _, value := range numbers {
-			num += value
-		}
-		num = num / len(numbers)
-	case "med":
-		slices.Sort(numbers)
-		n := len(numbers)
-		if n%2 != 0 {
-			num = numbers[n/2]
-		} else {
-			mid1 := numbers[n/2-1]
-			mid2 := numbers[n/2]
-			num = (mid1 + mid2) / 2
-		}
-	default:
-		fmt.Println("Вы ввели неправильную операцию")
+	fn, ok := operations[operation]
+	if !ok {
+    	return 0
 	}
+	return fn(numbers, operation)
 
-	return num
+	// switch operation {
+	// case "sum":
+	// 	for _, value := range numbers {
+	// 		num += value
+	// 	}
+	// case "avg":
+	// 	for _, value := range numbers {
+	// 		num += value
+	// 	}
+	// 	num = num / len(numbers)
+	// case "med":
+	// 	slices.Sort(numbers)
+	// 	n := len(numbers)
+	// 	if n%2 != 0 {
+	// 		num = numbers[n/2]
+	// } else {
+	// 	mid1 := numbers[n/2-1]
+	// 	mid2 := numbers[n/2]
+	// 	num = (mid1 + mid2) / 2
+	// }
+	// default:
+	// 	fmt.Println("Вы ввели неправильную операцию")
+	// }
+	// return num
 }
-
-
