@@ -85,7 +85,7 @@ func (c *Client) GetBin(id string) (string, error) {
 		return "", err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return string(data), nil
+		return "", errors.New(string(data))
 	}
 	
 	return string(data), nil
