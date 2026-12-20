@@ -4,12 +4,22 @@ import "os"
 
 type Config struct {
 	Key string
+	AccessKey string
 }
 
-func NewConfig(key string) *Config {
-	value := os.Getenv(key)
-	if value == "" {
-		panic("Отсутсвует KEY в окружении")
+func NewConfig(keyEnv, accessKeyEnv string) *Config {
+	key := os.Getenv(keyEnv)
+	if key == "" {
+		panic("Отсутствует " + keyEnv + " в окружении")
 	}
-	return &Config{Key: value}
+
+	accessKey := os.Getenv(accessKeyEnv)
+	if accessKey == "" {
+		panic("Отсутствует " + accessKeyEnv + " в окружении")
+	}
+
+	return &Config{
+		Key:       key,
+		AccessKey: accessKey,
+	}
 }

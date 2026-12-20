@@ -4,62 +4,125 @@ import (
 	"flag"
 	"fmt"
 	"json-cloud-cli/api"
-	"json-cloud-cli/bins"
 	"json-cloud-cli/config"
+	"json-cloud-cli/file"
 	"json-cloud-cli/storage"
-
 	"github.com/joho/godotenv"
 )
 
-type BinService struct {
-	repo storage.BinDb
-}
-
-func NewBinService(repo storage.BinDb) *BinService {
-	return &BinService{repo: repo}
-}
-
-func (s *BinService) GetBins() (*bins.BinList, error) {
-	return s.repo.GetBins()
-}
-
-func (s *BinService) SaveBin(bin *bins.Bin) error {
-	return s.repo.SaveBin(bin)
-}
-
 func main() {
-	useLocal := flag.Bool("local", false, "Использовать локальный JSON вместо облака")
+	err := godotenv.Load()
+	if err != nil {
+		panic(err.Error())
+	}
+
+	flags := map[string]*bool{
+		"create": flag.Bool("create", false, "Флаг создания бина"),
+		"update": flag.Bool("update", false, "Флаг обновления бина"),
+		"delete": flag.Bool("delete", false, "Флаг удаления бина"),
+		"get":    flag.Bool("get", false, "Флаг получения бина"),
+		"list":   flag.Bool("list", false, "Флаг получения списка бинов"),
+	}
+
+	fil := flag.String("file", "", "Файл для отправки")
+	name := flag.String("name", "", "Имя файла")
+	id := flag.String("id", "", "Идентификатор бина")
 	flag.Parse()
 
-	var db storage.BinDb
-	if *useLocal {
-		db = storage.NewStorage("data.json")
-	} else {
-		err := godotenv.Load()
-		if err != nil {
-			panic(err.Error())
+	count := 0
+	for _, value := range flags {
+		if *value {
+			count++
 		}
-		client := api.NewClient("https://jsonbin.io", *config.NewConfig("KEY"))
-		db = storage.NewStorageCloud(client)
 	}
-
-	binService := NewBinService(db)
-
-	newBin := bins.NewBin("1", "Test Bin", false)
-	if err := binService.SaveBin(&newBin); err != nil {
-		fmt.Println("Ошибка сохранения:", err)
+	if count > 1 {
+		fmt.Println("Необходимо указать только одну команду за один раз")
 		return
 	}
 
-	binList, err := binService.GetBins()
-	if err != nil {
-		fmt.Println("Ошибка получения:", err)
-		return
-	}
+	storageJson := storage.NewStorage("data.json")
+	client := api.NewClient("https://jsonbin.io", *config.NewConfig("API_KEY", "ACCESS_KEY"))
 
-	if binList != nil && len(binList.Items) > 0 {
-		fmt.Println("Первый бин:", binList.Items)
-	} else {
-		fmt.Println("Список бинов пуст")
+	switch {
+	case *flags["create"]:
+		if *fil == "" || *name == "" {
+			fmt.Println("Не переданы обязательные ключи для create: file и name")
+			return
+		}
+		data, err := file.ReadFile(*fil)
+		if err != nil {
+			fmt.Printf("Не удалось прочитать файл %s\n", *fil)
+			return
+		}
+		bin, err := client.CreateBin(data, *name)
+		if err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		if err := storageJson.SaveBin(bin); err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		fmt.Println("Бин успешно создан! ID:", bin.Id)
+
+	case *flags["update"]:
+		if *fil == "" || *id == "" {
+			fmt.Println("Не переданы обязательные ключи для update: file и id")
+			return
+		}
+		data, err := file.ReadFile(*fil)
+		if err != nil {
+			fmt.Printf("Не удалось прочитать файл %s\n", *fil)
+			return
+		}
+		if err := client.UpdateBin(*id, data); err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		fmt.Println("Бин успешно обновлен")
+
+	case *flags["delete"]:
+		if *id == "" {
+			fmt.Println("Не передан обязательный ключ для delete: id")
+			return
+		}
+		if err := client.DeleteBin(*id); err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		if err := storageJson.DeleteBin(*id); err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		fmt.Println("Бин успешно удален")
+
+	case *flags["get"]:
+		if *id == "" {
+			fmt.Println("Не передан обязательный ключ для get: id")
+			return
+		}
+		bin, err := client.GetBin(*id)
+		if err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		fmt.Println(bin)
+
+	case *flags["list"]:
+		binList, err := storageJson.GetBins()
+		if err != nil {
+			fmt.Println(err.Error())
+			return
+		}
+		if len(binList.Items) == 0 {
+			fmt.Println("Список бинов пуст")
+			return
+		}
+		for _, bin := range binList.Items {
+			fmt.Printf("Id: %s, Name: %s\n", bin.Id, bin.Name)
+		}
+
+	default:
+		flag.Usage()
 	}
 }
