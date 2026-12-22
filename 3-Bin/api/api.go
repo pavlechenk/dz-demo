@@ -11,6 +11,8 @@ import (
 	"net/http"
 )
 
+const DefaultBaseURL = "https://api.jsonbin.io/v3"
+
 type ApiClient interface {
 	CreateBin(data []byte, nameBin string) (*bins.Bin, error)
 	GetBin(id string) (string, error)
