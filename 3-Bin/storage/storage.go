@@ -11,6 +11,7 @@ import (
 type BinDb interface {
 	GetBins() (*bins.BinList, error)
 	SaveBin(bin *bins.Bin) error
+	DeleteBin(id string) error
 }
 
 type StorageJson struct {
@@ -49,12 +50,34 @@ func (storage StorageJson) SaveBin(bin *bins.Bin) error {
 		return err
 	}
 	binList.Items = append(binList.Items, *bin)
-	file, err := os.Create(storage.filePath)
+	return storage.writeBins(binList)
+}
+
+func (storage StorageJson) DeleteBin(id string) error {
+	binList, err := storage.GetBins()
 	if err != nil {
 		return err
 	}
-	defer file.Close()
-	encoder := json.NewEncoder(file)
+
+	filtered := make([]bins.Bin, 0, len(binList.Items))
+	for _, item := range binList.Items {
+		if item.Id != id {
+			filtered = append(filtered, item)
+		}
+	}
+
+	binList.Items = filtered
+	return storage.writeBins(binList)
+}
+
+func (storage StorageJson) writeBins(binList *bins.BinList) error {
+	f, err := os.Create(storage.filePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	encoder := json.NewEncoder(f)
 	encoder.SetIndent("", " ")
 	return encoder.Encode(binList)
 }
