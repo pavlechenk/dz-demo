@@ -41,7 +41,7 @@ func main() {
 	}
 
 	storageJson := storage.NewStorage("data.json")
-	client := api.NewClient("https://api.jsonbin.io/v3", *config.NewConfig("API_KEY", "ACCESS_KEY"))
+	client := api.NewClient(api.DefaultBaseURL, *config.NewConfig("API_KEY", "ACCESS_KEY"))
 
 	switch {
 	case *flags["create"]:
