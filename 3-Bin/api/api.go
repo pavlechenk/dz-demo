@@ -3,12 +3,12 @@ package api
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"json-cloud-cli/bins"
 	"json-cloud-cli/config"
 	"net/http"
+	"time"
 )
 
 const DefaultBaseURL = "https://api.jsonbin.io/v3"
@@ -27,27 +27,34 @@ type createResponse struct {
 type Client struct {
 	BaseURL string
 	Config config.Config
+	httpClient *http.Client
 }
 
 func NewClient(baseURL string, config config.Config) *Client {
 	return &Client{
 		BaseURL: baseURL,
 		Config: config,
+		httpClient: &http.Client{
+			Timeout: 10 * time.Second,
+		},
 	}
 }
 
-func (c *Client) CreateBin(data []byte, nameBin string) (*bins.Bin, error) {
-	url := fmt.Sprintf("%s/b", c.BaseURL)
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewBuffer(data))
+func (c *Client) doRequest(method, url string, data []byte, headers map[string]string) ([]byte, error) {
+	var bodyReader io.Reader
+	if data != nil {
+		bodyReader = bytes.NewBuffer(data)
+	}
+	req, err := http.NewRequest(method, url, bodyReader)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Master-Key", c.Config.Key)
 	req.Header.Set("X-Access-Key", c.Config.AccessKey)
-	req.Header.Set("X-Bin-Name", nameBin)
-	client := http.Client{}
-	resp, err := client.Do(req)
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +64,20 @@ func (c *Client) CreateBin(data []byte, nameBin string) (*bins.Bin, error) {
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, errors.New(string(body))
+		return nil, fmt.Errorf("unexpected status %d: %s", resp.StatusCode, string(body))
+	}
+	return body, nil
+}
+
+func (c *Client) CreateBin(data []byte, nameBin string) (*bins.Bin, error) {
+	url := fmt.Sprintf("%s/b", c.BaseURL)
+	headers := map[string]string{
+		"Content-Type": "application/json",
+		"X-Bin-Name": nameBin,
+	}
+	body, err := c.doRequest(http.MethodPost, url, data, headers)
+	if err != nil {
+		return nil, err
 	}
 	var metadata createResponse
 	err = json.Unmarshal(body, &metadata)
@@ -69,75 +89,30 @@ func (c *Client) CreateBin(data []byte, nameBin string) (*bins.Bin, error) {
 
 func (c *Client) GetBin(id string) (string, error) {
 	url := fmt.Sprintf("%s/b/%s", c.BaseURL, id)
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	headers := map[string]string{
+		"X-Bin-Meta": "false",
+	}
+	body, err := c.doRequest(http.MethodGet, url, nil, headers)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("X-Master-Key", c.Config.Key)
-	req.Header.Set("X-Access-Key", c.Config.AccessKey)
-	req.Header.Set("X-Bin-Meta", "false")
-	client := http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", errors.New(string(data))
-	}
-	
-	return string(data), nil
+	return string(body), nil
 }
 
 func (c *Client) UpdateBin(id string, data []byte) error {
 	url := fmt.Sprintf("%s/b/%s", c.BaseURL, id)
-	req, err := http.NewRequest(http.MethodPut, url, bytes.NewBuffer(data))
-	if err != nil {
-		return err
+	headers := map[string]string{
+		"Content-Type": "application/json",
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Master-Key", c.Config.Key)
-	req.Header.Set("X-Access-Key", c.Config.AccessKey)
-	client := http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return errors.New(string(body))
-	}
-	return nil
+	_, err := c.doRequest(http.MethodPut, url, data, headers)
+	return err
 }
 
 func (c *Client) DeleteBin(id string) error {
 	url := fmt.Sprintf("%s/b/%s", c.BaseURL, id)
-	req, err := http.NewRequest(http.MethodDelete, url, nil)
-	if err != nil {
-		return err
+	headers := map[string]string{
+		"Content-Type": "application/json",
 	}
-	req.Header.Set("X-Master-Key", c.Config.Key)
-	req.Header.Set("X-Access-Key", c.Config.AccessKey)
-	client := http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return errors.New(string(body))
-	}
-	return nil
+	_, err := c.doRequest(http.MethodDelete, url, nil, headers)
+	return err
 }
